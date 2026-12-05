@@ -1,46 +1,35 @@
 import { useState } from 'react';
-import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import './Login.css';
 
 function Login() {
+  const navigate = useNavigate();
   const [isRegistering, setIsRegistering] = useState(false);
   const [name, setName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
-    try {
-      if (isRegistering) {
-        await axios.post('http://localhost:3000/auth/register', {
-          name,
-          email,
-          password
-        });
-        alert('Kaydınız başarıyla oluşturuldu. Şimdi giriş yapabilirsiniz.');
-        setIsRegistering(false);
-        setName('');
-        setPassword('');
-      } else {
-        const response = await axios.post('http://localhost:3000/auth/login', {
-          email,
-          password
-        });
-        console.log('Giriş başarılı:', response.data);
-        localStorage.setItem('token', response.data.token);
-        alert('Başarıyla giriş yapıldı!');
-        window.location.assign('/home');
-      }
-    } catch (error) {
-      const message = error.response?.data?.message
-        || error.response?.data?.error
-        || error.message;
-      console.error(isRegistering ? 'Kayıt hatası:' : 'Giriş hatası:', message);
-      alert(isRegistering
-        ? `Kayıt başarısız oldu: ${message}`
-        : `Giriş başarısız oldu: ${message}`);
+    if (isRegistering) {
+      localStorage.setItem('demoUser', JSON.stringify({
+        name,
+        phoneNumber,
+        email,
+      }));
+      alert('Demo hesabınız oluşturuldu. Şimdi giriş yapabilirsiniz.');
+      setIsRegistering(false);
+      setName('');
+      setPhoneNumber('');
+      setPassword('');
+      return;
     }
+
+    localStorage.setItem('token', 'frontend-demo-session');
+    alert('Demo giriş başarılı.');
+    navigate('/home');
   };
 
   return (
@@ -95,6 +84,20 @@ function Login() {
                     autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+              {isRegistering && (
+                <div className="login-field">
+                  <label htmlFor="login-phone">Telefon numarası</label>
+                  <input
+                    id="login-phone"
+                    type="tel"
+                    placeholder="05xx xxx xx xx"
+                    autoComplete="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
                     required
                   />
                 </div>
