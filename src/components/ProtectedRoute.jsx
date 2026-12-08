@@ -6,7 +6,7 @@ function ProtectedRoute({ children }) {
 
 
   if (!token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
 

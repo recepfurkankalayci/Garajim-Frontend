@@ -1,0 +1,204 @@
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CarFront,
+  ClipboardList,
+  Fuel,
+  Gauge,
+  Plus,
+  ShieldCheck,
+  UserRound,
+  Wrench,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FUEL_LABELS } from '../constants/carLabels';
+import MaintenanceCalendar from '../components/MaintenanceCalendar';
+
+const quickActions = [
+  { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront, href: '#vehicles' },
+  { id: 'maintenance', label: 'Bakım Kaydı Ekle', icon: ClipboardList, href: '#maintenance' },
+  { id: 'maintenance', label: 'Randevu Oluştur', icon: Plus, href: '#maintenance' },
+  { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound, href: '#profile' },
+];
+
+function OverviewPage({
+  user,
+  vehicles,
+  loadingVehicles,
+  vehiclesError,
+  maintenanceRecords,
+  onNavigate,
+}) {
+  const activeVehicle = vehicles[0] || null;
+
+  return (
+    <>
+      <div className="dashboard-welcome">
+        <div className="dashboard-welcome-copy">
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--home-foreground)] md:text-4xl">
+            Hoş geldin, {user.firstName}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--home-muted)]">
+            Garajındaki araç ve bakım bilgilerine hızlıca göz at.
+          </p>
+        </div>
+      </div>
+
+      <Card className="dashboard-summary-card gap-0 overflow-hidden rounded-2xl border-[var(--home-border)] bg-[var(--home-surface)] py-0 text-[var(--home-foreground)] shadow-[var(--home-shadow)]">
+        <CardHeader className="dashboard-summary-header gap-2 border-b border-[var(--home-border)] px-6 py-6 md:px-8">
+          <CardTitle className="text-xl font-semibold">Özet</CardTitle>
+          <CardDescription className="text-[var(--home-muted)]">
+            Araçların ve yaklaşan bakımın tek bakışta.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="dashboard-summary-content grid gap-6 px-6 py-6 md:px-8 md:py-8">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
+              <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-[var(--home-accent-soft)] text-[var(--home-accent)]">
+                <CarFront className="size-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm text-[var(--home-muted)]">Garajımdaki araç</p>
+              <p className="mt-1 text-lg font-semibold">
+                {loadingVehicles ? '...' : `${vehicles.length} araç`}
+              </p>
+            </div>
+            <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
+              <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-[var(--home-warning)]">
+                <Wrench className="size-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm text-[var(--home-muted)]">Sonraki bakım</p>
+              <p className="mt-1 text-lg font-semibold">
+                {activeVehicle?.nextMaintenanceKm != null
+                  ? `${activeVehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km sonra`
+                  : 'Planlanmadı'}
+              </p>
+            </div>
+            <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
+              <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-[var(--home-success)]">
+                <ShieldCheck className="size-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm text-[var(--home-muted)]">Araç durumu</p>
+              <p className="mt-1 text-lg font-semibold">
+                {activeVehicle ? activeVehicle.condition || 'Aktif' : '—'}
+              </p>
+            </div>
+          </div>
+
+          {vehiclesError ? (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
+              {vehiclesError}
+            </div>
+          ) : loadingVehicles ? (
+            <div className="rounded-xl border border-[var(--home-border)] p-5 text-sm text-[var(--home-muted)]">
+              Araçlar yükleniyor...
+            </div>
+          ) : activeVehicle ? (
+            <div
+              id="vehicles"
+              className="dashboard-vehicle-panel flex flex-col gap-5 rounded-xl border border-[var(--home-border)] p-5 sm:flex-row sm:items-center sm:justify-between md:p-6"
+            >
+              <div className="flex items-center gap-4">
+                <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--home-accent-soft)] text-[var(--home-accent)]">
+                  <CarFront className="size-7" aria-hidden="true" />
+                </div>
+                <div className="dashboard-vehicle-copy">
+                  <p className="text-xs font-medium uppercase tracking-wide text-[var(--home-muted)]">
+                    Öne çıkan araç
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold">
+                    {activeVehicle.brand} {activeVehicle.model}
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--home-muted)]">
+                    {activeVehicle.year} <span className="mx-1">·</span> {activeVehicle.license_plate}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-[var(--home-muted)]">
+                <span className="inline-flex items-center gap-2">
+                  <Fuel className="size-4 text-[var(--home-accent)]" aria-hidden="true" />
+                  {FUEL_LABELS[activeVehicle.fuelType] || activeVehicle.fuelType}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Gauge className="size-4 text-[var(--home-accent)]" aria-hidden="true" />
+                  {(activeVehicle.gkm ?? 0).toLocaleString('tr-TR')} km
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4 rounded-xl border border-[var(--home-border)] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium">Garajında henüz araç yok</p>
+                <p className="mt-1 text-sm text-[var(--home-muted)]">
+                  İlk aracını ekleyerek takip etmeye başla.
+                </p>
+              </div>
+              <Button type="button" variant="outline" onClick={() => onNavigate('vehicles')}>
+                <Plus className="size-4" aria-hidden="true" />
+                Araç Ekle
+              </Button>
+            </div>
+          )}
+
+          <div
+            id="maintenance"
+            className="dashboard-maintenance-banner flex flex-col gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-0.5 size-5 shrink-0 text-[var(--home-warning)]" aria-hidden="true" />
+              <div className="dashboard-maintenance-copy">
+                <p className="text-sm font-medium">Periyodik bakımını planlamayı unutma</p>
+                <p className="mt-1 text-sm text-[var(--home-muted)]">
+                  {activeVehicle?.nextMaintenanceKm != null
+                    ? `Bakımına ${activeVehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km kaldı.`
+                    : 'Bakım kayıtlarını ve hatırlatmalarını Bakımlar sekmesinden yönetebilirsin.'}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onNavigate('maintenance')}
+              className="dashboard-maintenance-action w-fit border-[var(--home-border)] bg-[var(--home-surface)] text-[var(--home-foreground)] hover:bg-[var(--home-soft)]"
+            >
+              Bakımları görüntüle <ArrowUpRight />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <section id="quick-actions" className="dashboard-quick-actions mt-9" aria-labelledby="quick-actions-heading">
+        <div className="dashboard-section-heading mb-4">
+          <h2 id="quick-actions-heading" className="text-xl font-semibold text-[var(--home-foreground)]">
+            Hızlı İşlemler
+          </h2>
+          <p className="mt-1 text-sm text-[var(--home-muted)]">Sık kullandığın işlemlere kolayca ulaş.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map(({ id, label, icon: Icon, href }) => (
+            <Button
+              key={label}
+              asChild
+              variant="outline"
+              className="dashboard-action-button h-auto min-h-[76px] justify-between rounded-xl border-[var(--home-border)] bg-[var(--home-surface)] px-4 py-4 text-left text-[var(--home-foreground)] shadow-sm hover:border-[var(--home-accent)]/30 hover:bg-[var(--home-soft)]"
+            >
+              <a href={href} onClick={() => onNavigate(id)}>
+                <span className="flex items-center gap-3">
+                  <span className="grid size-9 place-items-center rounded-lg bg-[var(--home-accent-soft)] text-[var(--home-accent)]">
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="whitespace-normal">{label}</span>
+                </span>
+                <ArrowUpRight className="size-4 shrink-0 text-[var(--home-muted)]" aria-hidden="true" />
+              </a>
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <MaintenanceCalendar vehicles={vehicles} maintenanceRecords={maintenanceRecords} />
+    </>
+  );
+}
+
+export default OverviewPage;

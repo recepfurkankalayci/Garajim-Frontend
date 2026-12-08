@@ -24,13 +24,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 
+const FUEL_LABELS = {
+  BENZIN: 'Benzin',
+  DIZEL: 'Dizel',
+  BENZIN_LPG: 'Benzin / LPG',
+  HIBRIT: 'Hibrit',
+  ELEKTRIK: 'Elektrik',
+};
+
 const emptyVehicleForm = {
   brand: '',
   model: '',
   year: '',
-  licensePlate: '',
-  fuelType: 'Benzin',
-  bodyType: 'Sedan',
+  license_plate: '',
+  gkm: '',
+  fuelType: 'BENZIN',
 };
 
 function VehiclesPage({ vehicles, onAddVehicle }) {
@@ -38,6 +46,9 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
   const [fuelFilter, setFuelFilter] = useState('all');
   const [isAddFormOpen, setIsAddFormOpen] = useState(false);
   const [form, setForm] = useState(emptyVehicleForm);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
   const fuelTypes = [...new Set(vehicles.map((vehicle) => vehicle.fuelType))];
 
   const visibleVehicles = vehicles
@@ -53,21 +64,31 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
     setForm((currentForm) => ({ ...currentForm, [name]: value }));
   }
 
-  function handleAddVehicle(event) {
+  async function handleAddVehicle(event) {
     event.preventDefault();
-    onAddVehicle({
-      id: `vehicle-${Date.now()}`,
-      brand: form.brand.trim(),
-      model: form.model.trim(),
-      year: Number(form.year),
-      licensePlate: form.licensePlate.trim().toLocaleUpperCase('tr-TR'),
-      fuelType: form.fuelType,
-      bodyType: form.bodyType,
-      condition: 'İyi',
-      nextMaintenanceKm: 5000,
-    });
-    setForm(emptyVehicleForm);
-    setIsAddFormOpen(false);
+    setFormError('');
+    setSubmitting(true);
+
+    try {
+      await onAddVehicle({
+        brand: form.brand.trim(),
+        model: form.model.trim(),
+        year: Number(form.year),
+        license_plate: form.license_plate.replace(/\s+/g, '').toUpperCase(),
+        gkm: Number(form.gkm),
+        fuelType: form.fuelType,
+      });
+      setForm(emptyVehicleForm);
+      setIsAddFormOpen(false);
+    } catch (err) {
+      const msg =
+        err.response?.data?.mesaj ||
+        err.response?.data?.message ||
+        'Araç eklenirken bir hata oluştu.';
+      setFormError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -113,7 +134,7 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                 <DropdownMenuRadioItem value="all">Tüm araçlar</DropdownMenuRadioItem>
                 {fuelTypes.map((fuelType) => (
                   <DropdownMenuRadioItem key={fuelType} value={fuelType}>
-                    {fuelType}
+                    {FUEL_LABELS[fuelType] || fuelType}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -124,7 +145,10 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
         <Button
           type="button"
           className="vehicle-add-button"
-          onClick={() => setIsAddFormOpen(true)}
+          onClick={() => {
+            setFormError('');
+            setIsAddFormOpen(true);
+          }}
         >
           <Plus aria-hidden="true" />
           Araç Ekle
@@ -147,12 +171,12 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                   </span>
                   <div className="vehicle-card-title">
                     <h3>{vehicle.brand} {vehicle.model}</h3>
-                    <p>{vehicle.year} <span>·</span> {vehicle.licensePlate}</p>
+                    <p>{vehicle.year} <span>·</span> {vehicle.license_plate}</p>
                   </div>
                 </div>
                 <span className="vehicle-condition">
                   <span aria-hidden="true" />
-                  {vehicle.condition}
+                  {vehicle.condition || 'Aktif'}
                 </span>
               </div>
 
@@ -162,17 +186,21 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                 <div className="vehicle-detail">
                   <Fuel aria-hidden="true" />
                   <span>Yakıt türü</span>
-                  <strong>{vehicle.fuelType}</strong>
+                  <strong>{FUEL_LABELS[vehicle.fuelType] || vehicle.fuelType}</strong>
                 </div>
                 <div className="vehicle-detail">
                   <Gauge aria-hidden="true" />
-                  <span>Araç tipi</span>
-                  <strong>{vehicle.bodyType}</strong>
+                  <span>Kilometre</span>
+                  <strong>{(vehicle.gkm ?? 0).toLocaleString('tr-TR')} km</strong>
                 </div>
                 <div className="vehicle-detail">
                   <Wrench aria-hidden="true" />
                   <span>Sonraki bakım</span>
-                  <strong>{vehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km sonra</strong>
+                  <strong>
+                    {vehicle.nextMaintenanceKm != null
+                      ? `${vehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km sonra`
+                      : 'Planlanmadı'}
+                  </strong>
                 </div>
                 <div className="vehicle-detail">
                   <CalendarDays aria-hidden="true" />
@@ -186,10 +214,16 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
       ) : (
         <div className="vehicle-empty-state">
           <CarFront aria-hidden="true" />
-          <p>Bu yakıt türünde bir araç bulunamadı.</p>
-          <Button type="button" variant="ghost" onClick={() => setFuelFilter('all')}>
-            Filtreyi temizle
-          </Button>
+          <p>
+            {vehicles.length === 0
+              ? 'Garajında henüz kayıtlı araç yok.'
+              : 'Bu yakıt türünde bir araç bulunamadı.'}
+          </p>
+          {vehicles.length > 0 && (
+            <Button type="button" variant="ghost" onClick={() => setFuelFilter('all')}>
+              Filtreyi temizle
+            </Button>
+          )}
         </div>
       )}
 
@@ -222,10 +256,16 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
               </Button>
             </div>
 
+            {formError && (
+              <p style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '12px' }}>
+                {formError}
+              </p>
+            )}
+
             <form className="vehicle-form" onSubmit={handleAddVehicle}>
               <label>
                 Marka
-                <input name="brand" value={form.brand} onChange={handleFieldChange} required />
+                <input name="brand" minLength={2} value={form.brand} onChange={handleFieldChange} required />
               </label>
               <label>
                 Model
@@ -236,8 +276,8 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                 <input
                   name="year"
                   type="number"
-                  min="1950"
-                  max={new Date().getFullYear() + 1}
+                  min="1600"
+                  max={new Date().getFullYear()}
                   value={form.year}
                   onChange={handleFieldChange}
                   required
@@ -246,40 +286,42 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
               <label>
                 Plaka
                 <input
-                  name="licensePlate"
-                  value={form.licensePlate}
+                  name="license_plate"
+                  value={form.license_plate}
                   onChange={handleFieldChange}
                   placeholder="34 ABC 123"
                   required
                 />
               </label>
               <label>
-                Yakıt türü
-                <select name="fuelType" value={form.fuelType} onChange={handleFieldChange}>
-                  <option>Benzin</option>
-                  <option>Dizel</option>
-                  <option>Hibrit</option>
-                  <option>Elektrik</option>
-                  <option>LPG</option>
-                </select>
+                Güncel kilometre
+                <input
+                  name="gkm"
+                  type="number"
+                  min="0"
+                  placeholder="125000"
+                  value={form.gkm}
+                  onChange={handleFieldChange}
+                  required
+                />
               </label>
               <label>
-                Araç tipi
-                <select name="bodyType" value={form.bodyType} onChange={handleFieldChange}>
-                  <option>Sedan</option>
-                  <option>SUV</option>
-                  <option>Hatchback</option>
-                  <option>Coupe</option>
-                  <option>Station Wagon</option>
+                Yakıt türü
+                <select name="fuelType" value={form.fuelType} onChange={handleFieldChange}>
+                  <option value="BENZIN">Benzin</option>
+                  <option value="DIZEL">Dizel</option>
+                  <option value="BENZIN_LPG">Benzin / LPG</option>
+                  <option value="HIBRIT">Hibrit</option>
+                  <option value="ELEKTRIK">Elektrik</option>
                 </select>
               </label>
               <div className="vehicle-form-actions">
                 <Button type="button" variant="outline" onClick={() => setIsAddFormOpen(false)}>
                   Vazgeç
                 </Button>
-                <Button type="submit" className="vehicle-add-button">
+                <Button type="submit" className="vehicle-add-button" disabled={submitting}>
                   <Plus aria-hidden="true" />
-                  Aracı ekle
+                  {submitting ? 'Ekleniyor...' : 'Aracı ekle'}
                 </Button>
               </div>
             </form>
@@ -291,3 +333,12 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
 }
 
 export default VehiclesPage;
+
+
+
+
+
+
+
+
+

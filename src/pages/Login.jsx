@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { login, register } from '../services/authService';
 import './Login.css';
 
 function Login() {
@@ -9,27 +10,55 @@ function Login() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleModeToggle = () => {
+    setIsRegistering((prev) => !prev);
+    setError('');
+    setSuccessMessage('');
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+    setLoading(true);
 
-    if (isRegistering) {
-      localStorage.setItem('demoUser', JSON.stringify({
-        name,
-        phoneNumber,
-        email,
-      }));
-      alert('Demo hesabınız oluşturuldu. Şimdi giriş yapabilirsiniz.');
-      setIsRegistering(false);
-      setName('');
-      setPhoneNumber('');
-      setPassword('');
-      return;
+    try {
+      if (isRegistering) {
+        const res = await register({
+          name,
+          email,
+          telephone: phoneNumber,
+          password,
+        });
+
+        setSuccessMessage(res.mesaj || 'Hesabınız oluşturuldu. Şimdi giriş yapabilirsiniz.');
+        setIsRegistering(false);
+        setName('');
+        setPhoneNumber('');
+        setPassword('');
+        return;
+      }
+
+      await login({ email, password });
+      navigate('/home');
+    } catch (err) {
+      if (!err.response) {
+        setError('Sunucuya ulaşılamıyor. Backend çalışıyor mu kontrol edin.');
+      } else {
+        const backendError =
+          err.response.data?.mesaj ||
+          err.response.data?.message ||
+          err.response.data?.error ||
+          'İşlem sırasında bir hata oluştu.';
+        setError(backendError);
+      }
+    } finally {
+      setLoading(false);
     }
-
-    localStorage.setItem('token', 'frontend-demo-session');
-    alert('Demo giriş başarılı.');
-    navigate('/home');
   };
 
   return (
@@ -72,6 +101,17 @@ function Login() {
                 ? 'Garajım’a katılmak için bilgilerinizi girin.'
                 : 'Devam etmek için giriş bilgilerinizi girin.'}
             </p>
+
+            {error && (
+              <p className="login-feedback login-feedback-error" role="alert">
+                {error}
+              </p>
+            )}
+            {successMessage && (
+              <p className="login-feedback login-feedback-success" role="status">
+                {successMessage}
+              </p>
+            )}
 
             <form className="login-form" onSubmit={handleSubmit}>
               {isRegistering && (
@@ -127,17 +167,22 @@ function Login() {
                   required
                 />
               </div>
-              <button className="login-submit" type="submit">
-                <span>{isRegistering ? 'Kayıt Ol' : 'Giriş Yap'}</span>
+              <button className="login-submit" type="submit" disabled={loading}>
+                <span>
+                  {loading
+                    ? isRegistering
+                      ? 'Kayıt yapılıyor...'
+                      : 'Giriş yapılıyor...'
+                    : isRegistering
+                      ? 'Kayıt Ol'
+                      : 'Giriş Yap'}
+                </span>
                 <span className="login-submit-arrow" aria-hidden="true">→</span>
               </button>
             </form>
             <p className="login-mode-toggle">
               {isRegistering ? 'Zaten hesabınız var mı?' : 'Henüz hesabınız yok mu?'}
-              <button
-                type="button"
-                onClick={() => setIsRegistering(!isRegistering)}
-              >
+              <button type="button" onClick={handleModeToggle}>
                 {isRegistering ? 'Giriş Yap' : 'Kayıt Ol'}
               </button>
             </p>
