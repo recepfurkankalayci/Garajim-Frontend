@@ -29,10 +29,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
-import { garageVehicles } from './data/vehicles';
-import { maintenanceRecords as initialMaintenanceRecords } from './data/maintenance';
-import ChatbotWidget from './ChatbotWidget';
-import MaintenanceCalendar from './MaintenanceCalendar';
+import { garageVehicles } from '../data/vehicles';
+import { maintenanceRecords as initialMaintenanceRecords } from '../data/maintenance';
+import ChatbotWidget from '../components/ChatbotWidget';
+import MaintenanceCalendar from '../components/MaintenanceCalendar';
 import MaintenancePage from './MaintenancePage';
 import ProfilePage from './ProfilePage';
 import SettingsPage from './SettingsPage';
