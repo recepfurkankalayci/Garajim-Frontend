@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { maintenanceRecords as initialMaintenanceRecords } from '../data/maintenance';
 import { getStoredUser, logout } from '../services/authService';
 import { buildUserProfile } from '../utils/userHelpers';
 import { useCars } from '../hooks/useCars';
-import ChatbotWidget from '../components/ChatbotWidget';
+import ChatbotWidget from '../components/features/ChatbotWidget';
 import Sidebar from '../components/layout/Sidebar';
 import Topbar from '../components/layout/Topbar';
-import MaintenancePage from './MaintenancePage';
-import OverviewPage from './OverviewPage';
-import ProfilePage from './ProfilePage';
-import SettingsPage from './SettingsPage';
-import VehiclesPage from './VehiclesPage';
+import MaintenancePage from './dashboard/MaintenancePage';
+import OverviewPage from './dashboard/OverviewPage';
+import ProfilePage from './dashboard/ProfilePage';
+import SettingsPage from './dashboard/SettingsPage';
+import VehiclesPage from './dashboard/VehiclesPage';
 import './Dashboard.css';
 
 const PAGE_LABELS = {
@@ -31,7 +30,7 @@ function Home() {
     cars: vehicles,
     loading: loadingVehicles,
     error: vehiclesError,
-    handleAddCar: handleAddVehicle,
+    handleaddVehicle: handleAddVehicle,
   } = useCars();
 
   const currentPageLabel = PAGE_LABELS[activeSection] || 'Genel Bakış';

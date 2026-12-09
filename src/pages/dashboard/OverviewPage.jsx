@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FUEL_LABELS } from '../constants/carLabels';
-import MaintenanceCalendar from '../components/MaintenanceCalendar';
+import MaintenanceCalendar from '../components/features/MaintenanceCalendar';
 
 const quickActions = [
   { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront, href: '#vehicles' },
