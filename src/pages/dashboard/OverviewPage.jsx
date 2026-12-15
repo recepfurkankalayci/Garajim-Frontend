@@ -12,14 +12,16 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FUEL_LABELS } from '../constants/carLabels';
-import MaintenanceCalendar from '../components/features/MaintenanceCalendar';
+import { FUEL_LABELS } from '@/constants/carLabels';
+import { DASHBOARD_ROUTES } from '@/constants/routes';
+import MaintenanceCalendar from '@/components/features/MaintenanceCalendar';
+import { Link } from 'react-router-dom';
 
 const quickActions = [
-  { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront, href: '#vehicles' },
-  { id: 'maintenance', label: 'Bakım Kaydı Ekle', icon: ClipboardList, href: '#maintenance' },
-  { id: 'maintenance', label: 'Randevu Oluştur', icon: Plus, href: '#maintenance' },
-  { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound, href: '#profile' },
+  { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront },
+  { id: 'maintenance', label: 'Bakım Kaydı Ekle', icon: ClipboardList },
+  { id: 'maintenance', label: 'Randevu Oluştur', icon: Plus },
+  { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound },
 ];
 
 function OverviewPage({
@@ -175,14 +177,14 @@ function OverviewPage({
           <p className="mt-1 text-sm text-[var(--home-muted)]">Sık kullandığın işlemlere kolayca ulaş.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map(({ id, label, icon: Icon, href }) => (
+          {quickActions.map(({ id, label, icon: Icon }) => (
             <Button
               key={label}
               asChild
               variant="outline"
               className="dashboard-action-button h-auto min-h-[76px] justify-between rounded-xl border-[var(--home-border)] bg-[var(--home-surface)] px-4 py-4 text-left text-[var(--home-foreground)] shadow-sm hover:border-[var(--home-accent)]/30 hover:bg-[var(--home-soft)]"
             >
-              <a href={href} onClick={() => onNavigate(id)}>
+              <Link to={DASHBOARD_ROUTES[id]}>
                 <span className="flex items-center gap-3">
                   <span className="grid size-9 place-items-center rounded-lg bg-[var(--home-accent-soft)] text-[var(--home-accent)]">
                     <Icon className="size-[18px]" aria-hidden="true" />
@@ -190,7 +192,7 @@ function OverviewPage({
                   <span className="whitespace-normal">{label}</span>
                 </span>
                 <ArrowUpRight className="size-4 shrink-0 text-[var(--home-muted)]" aria-hidden="true" />
-              </a>
+              </Link>
             </Button>
           ))}
         </div>

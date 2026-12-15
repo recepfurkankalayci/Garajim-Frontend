@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser, logout } from '../services/authService';
 import { buildUserProfile } from '../utils/userHelpers';
 import { useCars } from '../hooks/useCars';
+import { DASHBOARD_ROUTES } from '../constants/routes';
 import ChatbotWidget from '../components/features/ChatbotWidget';
 import Sidebar from '../components/layout/Sidebar';
 import Topbar from '../components/layout/Topbar';
@@ -21,11 +23,15 @@ const PAGE_LABELS = {
 };
 
 function Home() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState('dark');
-  const [activeSection, setActiveSection] = useState('overview');
   const [user, setUser] = useState(buildUserProfile);
-  const [maintenanceRecords, setMaintenanceRecords] = useState(initialMaintenanceRecords);
+  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
+  const activeSection = Object.keys(DASHBOARD_ROUTES).find(
+    (section) => DASHBOARD_ROUTES[section] === location.pathname,
+  );
   const {
     cars: vehicles,
     loading: loadingVehicles,
@@ -33,7 +39,20 @@ function Home() {
     handleaddVehicle: handleAddVehicle,
   } = useCars();
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    return () => document.documentElement.removeAttribute('data-theme');
+  }, [theme]);
+
+  if (!activeSection) {
+    return <Navigate to="/" replace />;
+  }
+
   const currentPageLabel = PAGE_LABELS[activeSection] || 'Genel Bakış';
+
+  function navigateToSection(section) {
+    navigate(DASHBOARD_ROUTES[section]);
+  }
 
   function handleProfileSave(profile) {
     const existing = getStoredUser() || {};
@@ -62,7 +81,6 @@ function Home() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
         activeSection={activeSection}
-        onSelectSection={setActiveSection}
       />
 
       <div className="dashboard-content min-w-0 flex-1">
@@ -103,7 +121,7 @@ function Home() {
               loadingVehicles={loadingVehicles}
               vehiclesError={vehiclesError}
               maintenanceRecords={maintenanceRecords}
-              onNavigate={setActiveSection}
+              onNavigate={navigateToSection}
             />
           )}
         </main>

@@ -8,9 +8,9 @@ import {
   Gauge,
   Plus,
   Wrench,
-  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AppModal } from '@/components/ui/app-modal';
 import { Card } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -262,42 +262,21 @@ function MaintenancePage({ vehicles, maintenanceRecords, onAddMaintenance }) {
       )}
 
       {isAddDialogOpen && (
-        <div
-          className="vehicle-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeAddDialog();
+        <AppModal
+          open={isAddDialogOpen}
+          onOpenChange={(open) => {
+            if (!open) closeAddDialog();
           }}
+          title={formStep === 1
+            ? 'Hangi araca bakım ekleyelim?'
+            : 'Hangi bakımı eklemek istiyorsun?'}
+          description={formStep === 1
+            ? 'Bakım kaydı oluşturmak istediğin aracı seç.'
+            : `${selectedVehicle?.brand} ${selectedVehicle?.model} için bakım bilgilerini gir.`}
+          stepLabel={`ADIM ${formStep} / 2`}
+          contentClassName="maintenance-dialog"
         >
-          <section
-            className="vehicle-dialog maintenance-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="maintenance-dialog-title"
-          >
-            <div className="vehicle-dialog-heading">
-              <div>
-                <span className="maintenance-step-label">ADIM {formStep} / 2</span>
-                <h2 id="maintenance-dialog-title">
-                  {formStep === 1 ? 'Hangi araca bakım ekleyelim?' : 'Hangi bakımı eklemek istiyorsun?'}
-                </h2>
-                <p>
-                  {formStep === 1
-                    ? 'Bakım kaydı oluşturmak istediğin aracı seç.'
-                    : `${selectedVehicle?.brand} ${selectedVehicle?.model} için bakım bilgilerini gir.`}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Pencereyi kapat"
-                onClick={closeAddDialog}
-              >
-                <X />
-              </Button>
-            </div>
-
-            {formStep === 1 ? (
+          {formStep === 1 ? (
               <form className="vehicle-form" onSubmit={handleVehicleSubmit}>
                 <label className="vehicle-form-full">
                   Araçlarım
@@ -377,9 +356,8 @@ function MaintenancePage({ vehicles, maintenanceRecords, onAddMaintenance }) {
                   </Button>
                 </div>
               </form>
-            )}
-          </section>
-        </div>
+          )}
+        </AppModal>
       )}
     </div>
   );

@@ -10,15 +10,16 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { DASHBOARD_ROUTES } from '@/constants/routes';
 
 const navigationItems = [
-  { id: 'overview', label: 'Genel Bakış', icon: LayoutDashboard, href: '#overview' },
-  { id: 'profile', label: 'Profil', icon: UserRound, href: '#profile' },
-  { id: 'vehicles', label: 'Araçlar', icon: CarFront, href: '#vehicles' },
-  { id: 'maintenance', label: 'Bakımlar', icon: Wrench, href: '#maintenance' },
+  { id: 'overview', label: 'Genel Bakış', icon: LayoutDashboard },
+  { id: 'profile', label: 'Profil', icon: UserRound },
+  { id: 'vehicles', label: 'Araçlar', icon: CarFront },
+  { id: 'maintenance', label: 'Bakımlar', icon: Wrench },
 ];
 
-function Sidebar({ collapsed, onToggleCollapse, activeSection, onSelectSection }) {
+function Sidebar({ collapsed, onToggleCollapse, activeSection }) {
   return (
     <aside
       className={`dashboard-sidebar ${collapsed ? '' : 'dashboard-sidebar-expanded'} sticky top-0 flex h-screen shrink-0 self-start flex-col border-r border-[var(--home-border)] bg-[var(--home-surface)] transition-[width] duration-200 ${
@@ -27,8 +28,7 @@ function Sidebar({ collapsed, onToggleCollapse, activeSection, onSelectSection }
     >
       <div className={`mb-10 flex items-center ${collapsed ? 'justify-center' : 'justify-between max-md:justify-center'}`}>
         <Link
-          to="/home#overview"
-          onClick={() => onSelectSection('overview')}
+          to={DASHBOARD_ROUTES.overview}
           className={`flex items-center gap-3 text-[var(--home-foreground)] no-underline ${
             collapsed ? 'hidden' : 'max-md:hidden'
           }`}
@@ -55,11 +55,10 @@ function Sidebar({ collapsed, onToggleCollapse, activeSection, onSelectSection }
       </div>
 
       <nav className="grid gap-1" aria-label="Ana gezinme">
-        {navigationItems.map(({ id, label, icon: Icon, href }) => (
-          <a
+        {navigationItems.map(({ id, label, icon: Icon }) => (
+          <Link
             key={id}
-            href={href}
-            onClick={() => onSelectSection(id)}
+            to={DASHBOARD_ROUTES[id]}
             aria-current={activeSection === id ? 'page' : undefined}
             title={label}
             className={`dashboard-nav-link flex min-h-11 items-center justify-center gap-3 rounded-lg px-4 text-sm no-underline transition-colors ${
@@ -74,16 +73,15 @@ function Sidebar({ collapsed, onToggleCollapse, activeSection, onSelectSection }
                 {label}
               </span>
             </span>
-          </a>
+          </Link>
         ))}
       </nav>
 
       <div className="dashboard-sidebar-spacer" aria-hidden="true" />
       <Separator className="dashboard-sidebar-separator bg-[var(--home-border)]" />
 
-      <a
-        href="#settings"
-        onClick={() => onSelectSection('settings')}
+      <Link
+        to={DASHBOARD_ROUTES.settings}
         aria-current={activeSection === 'settings' ? 'page' : undefined}
         title={collapsed ? 'Ayarlar' : undefined}
         className={`dashboard-nav-link flex min-h-11 items-center justify-center gap-3 rounded-lg px-4 text-sm no-underline transition-colors ${
@@ -98,7 +96,7 @@ function Sidebar({ collapsed, onToggleCollapse, activeSection, onSelectSection }
             Ayarlar
           </span>
         </span>
-      </a>
+      </Link>
     </aside>
   );
 }

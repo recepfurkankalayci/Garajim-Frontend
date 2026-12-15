@@ -9,9 +9,9 @@ import {
   Gauge,
   Plus,
   Wrench,
-  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AppModal } from '@/components/ui/app-modal';
 import { Card } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -228,41 +228,20 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
       )}
 
       {isAddFormOpen && (
-        <div
-          className="vehicle-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setIsAddFormOpen(false);
-          }}
+        <AppModal
+          open={isAddFormOpen}
+          onOpenChange={setIsAddFormOpen}
+          title="Yeni araç ekle"
+          description="Araç bilgilerini girerek garajına ekle."
+          disableClose={submitting}
         >
-          <section
-            className="vehicle-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vehicle-dialog-title"
-          >
-            <div className="vehicle-dialog-heading">
-              <div>
-                <h2 id="vehicle-dialog-title">Yeni araç ekle</h2>
-                <p>Araç bilgilerini girerek garajına ekle.</p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Pencereyi kapat"
-                onClick={() => setIsAddFormOpen(false)}
-              >
-                <X />
-              </Button>
-            </div>
+          {formError && (
+            <p style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '12px' }}>
+              {formError}
+            </p>
+          )}
 
-            {formError && (
-              <p style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '12px' }}>
-                {formError}
-              </p>
-            )}
-
-            <form className="vehicle-form" onSubmit={handleAddVehicle}>
+          <form className="vehicle-form" onSubmit={handleAddVehicle}>
               <label>
                 Marka
                 <input name="brand" minLength={2} value={form.brand} onChange={handleFieldChange} required />
@@ -316,7 +295,12 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                 </select>
               </label>
               <div className="vehicle-form-actions">
-                <Button type="button" variant="outline" onClick={() => setIsAddFormOpen(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsAddFormOpen(false)}
+                  disabled={submitting}
+                >
                   Vazgeç
                 </Button>
                 <Button type="submit" className="vehicle-add-button" disabled={submitting}>
@@ -324,9 +308,8 @@ function VehiclesPage({ vehicles, onAddVehicle }) {
                   {submitting ? 'Ekleniyor...' : 'Aracı ekle'}
                 </Button>
               </div>
-            </form>
-          </section>
-        </div>
+          </form>
+        </AppModal>
       )}
     </div>
   );

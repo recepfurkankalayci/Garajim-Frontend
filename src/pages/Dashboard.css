@@ -1,4 +1,4 @@
-.dashboard-shell {
+:root {
   --home-bg: #09090b;
   --home-surface: #111114;
   --home-soft: #1b1719;
@@ -18,13 +18,17 @@
   --home-header-background: linear-gradient(90deg, rgb(24 17 20 / 97%), rgb(15 14 16 / 95%));
   --home-card-background: linear-gradient(140deg, #211519 0%, #141316 54%, #1b1216 100%);
   --home-panel-background: linear-gradient(135deg, rgb(255 255 255 / 3%), rgb(240 68 82 / 5%));
+}
+
+.dashboard-shell {
   background: var(--home-page-background);
   color: var(--home-foreground);
   font-family: 'Outfit', 'Segoe UI', sans-serif;
   transition: background 250ms ease, color 250ms ease;
 }
 
-.dashboard-shell[data-theme='light'] {
+.dashboard-shell[data-theme='light'],
+:root[data-theme='light'] {
   --home-bg: #f5f6f8;
   --home-surface: #ffffff;
   --home-soft: #f8f9fb;
@@ -640,9 +644,14 @@
 }
 
 .vehicle-dialog {
-  width: min(540px, 100%);
+  position: fixed;
+  z-index: 101;
+  top: 50%;
+  left: 50%;
+  width: min(540px, calc(100vw - 40px));
   max-height: min(90vh, 760px);
   overflow-y: auto;
+  transform: translate(-50%, -50%);
   padding: 24px;
   border: 1px solid var(--home-border);
   border-radius: 18px;

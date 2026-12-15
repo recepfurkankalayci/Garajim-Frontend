@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register } from '../services/authService';
+import { login, register } from '@/services/authService';
+import { DASHBOARD_ROUTES } from '@/constants/routes';
 import './Login.css';
 
 function Login() {
@@ -44,7 +45,7 @@ function Login() {
       }
 
       await login({ email, password });
-      navigate('/home');
+      navigate(DASHBOARD_ROUTES.overview);
     } catch (err) {
       if (!err.response) {
         setError('Sunucuya ulaşılamıyor. Backend çalışıyor mu kontrol edin.');

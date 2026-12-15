@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { KeyRound, ShieldCheck, X } from 'lucide-react';
+import { KeyRound, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AppModal } from '@/components/ui/app-modal';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 function SettingsPage() {
@@ -100,42 +101,19 @@ function SettingsPage() {
       </Card>
 
       {isDialogOpen && (
-        <div
-          className="vehicle-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeDialog();
+        <AppModal
+          open={isDialogOpen}
+          onOpenChange={(open) => {
+            if (!open) closeDialog();
           }}
+          title={formStep === 1 ? 'Mevcut şifreni gir' : 'Yeni şifreni belirle'}
+          description={formStep === 1
+            ? 'Devam etmek için mevcut şifreni yaz.'
+            : 'Yeni şifren en az 8 karakter olmalı.'}
+          stepLabel={`ADIM ${formStep} / 2`}
+          contentClassName="settings-dialog"
         >
-          <section
-            className="vehicle-dialog settings-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="settings-dialog-title"
-          >
-            <div className="vehicle-dialog-heading">
-              <div>
-                <span className="maintenance-step-label">ADIM {formStep} / 2</span>
-                <h2 id="settings-dialog-title">
-                  {formStep === 1 ? 'Mevcut şifreni gir' : 'Yeni şifreni belirle'}
-                </h2>
-                <p>
-                  {formStep === 1
-                    ? 'Devam etmek için mevcut şifreni yaz.'
-                    : 'Yeni şifren en az 8 karakter olmalı.'}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Pencereyi kapat"
-                onClick={closeDialog}
-              >
-                <X />
-              </Button>
-            </div>
-
-            {formStep === 1 ? (
+          {formStep === 1 ? (
               <form className="settings-password-form" onSubmit={handleCurrentPasswordSubmit}>
                 <label>
                   Mevcut şifre
@@ -203,9 +181,8 @@ function SettingsPage() {
                   </Button>
                 </div>
               </form>
-            )}
-          </section>
-        </div>
+          )}
+        </AppModal>
       )}
     </div>
   );
