@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
+import { useOutletContext } from 'react-router-dom';
 
 const maintenanceTypes = [
   'Periyodik bakım',
@@ -39,8 +40,8 @@ function formatMaintenanceDate(date) {
     year: 'numeric',
   }).format(new Date(`${date}T00:00:00`));
 }
-
-function MaintenancePage({ vehicles, maintenanceRecords, onAddMaintenance }) {
+function MaintenancePage() {
+  const { vehicles, maintenanceRecords, onAddMaintenance } = useOutletContext();
   const [sortBy, setSortBy] = useState('newest');
   const [filterType, setFilterType] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);

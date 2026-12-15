@@ -13,8 +13,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useOutletContext } from 'react-router-dom';
 
-function ProfilePage({ user, vehicleCount, onSave }) {
+function ProfilePage() {
+  const { user, vehicles, onProfileSave: onSave } = useOutletContext();
+  const vehicleCount = vehicles.length
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState({
     name: user.name,

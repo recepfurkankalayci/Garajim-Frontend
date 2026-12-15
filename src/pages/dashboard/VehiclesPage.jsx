@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
-
+import { useOutletContext } from 'react-router-dom';
 const FUEL_LABELS = {
   BENZIN: 'Benzin',
   DIZEL: 'Dizel',
@@ -41,7 +41,8 @@ const emptyVehicleForm = {
   fuelType: 'BENZIN',
 };
 
-function VehiclesPage({ vehicles, onAddVehicle }) {
+function VehiclesPage() {
+  const { vehicles, onAddVehicle } = useOutletContext();
   const [sortBy, setSortBy] = useState('brand');
   const [fuelFilter, setFuelFilter] = useState('all');
   const [isAddFormOpen, setIsAddFormOpen] = useState(false);

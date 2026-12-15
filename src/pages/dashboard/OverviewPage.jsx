@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { FUEL_LABELS } from '@/constants/carLabels';
 import { DASHBOARD_ROUTES } from '@/constants/routes';
 import MaintenanceCalendar from '@/components/features/MaintenanceCalendar';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 
 const quickActions = [
   { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront },
@@ -24,16 +24,17 @@ const quickActions = [
   { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound },
 ];
 
-function OverviewPage({
-  user,
-  vehicles,
-  loadingVehicles,
-  vehiclesError,
-  maintenanceRecords,
-  onNavigate,
-}) {
+function OverviewPage() {
+  const {
+    user,
+    vehicles,
+    loadingVehicles,
+    vehiclesError,
+    maintenanceRecords,
+    onNavigate,
+  } = useOutletContext(); 
   const activeVehicle = vehicles[0] || null;
-
+  
   return (
     <>
       <div className="dashboard-welcome">
