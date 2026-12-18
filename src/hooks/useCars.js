@@ -1,44 +1,76 @@
-import { useEffect, useState } from 'react';
-import { addVehicle, getVehicles } from '../services/carService';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  addVehicle,
+  deleteVehicle,
+  getVehicles,
+  updateVehicle,
+} from '../services/carService';
 
 export function useCars() {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let isMounted = true;
+  const fetchCars = useCallback(async () => {
+    setLoading(true);
+    setError('');
 
-    async function fetchCars() {
-      try {
-        setLoading(true);
-        setError('');
-        const data = await getVehicles();
-        if (isMounted) {
-          setCars(Array.isArray(data) ? data : []);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err.response?.data?.mesaj || 'Araçlar yüklenirken bir hata oluştu.');
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
+    try {
+      const data = await getVehicles();
+      setCars(data);
+    } catch (err) {
+      const message =
+        err.response?.data?.mesaj ||
+        err.response?.data?.message ||
+        'Araçlar yüklenirken bir hata oluştu.';
+      setError(message);
+    } finally {
+      setLoading(false);
     }
-
-    fetchCars();
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
-  async function handleaddVehicle(carData) {
-    const createdCar = await addVehicle(carData);
-    setCars((currentCars) => [...currentCars, createdCar]);
+  useEffect(() => {
+    fetchCars();
+  }, [fetchCars]);
+
+  async function handleAddVehicle(vehicleData) {
+    const createdVehicle = await addVehicle(vehicleData);
+
+    if (createdVehicle?.id) {
+      setCars((currentCars) => [createdVehicle, ...currentCars]);
+    } else {
+      await fetchCars();
+    }
+
+    return createdVehicle;
   }
 
-  return { cars, loading, error, handleaddVehicle };
+  async function handleUpdateVehicle(id, vehicleData) {
+    const updatedVehicle = await updateVehicle(id, vehicleData);
+
+    if (updatedVehicle?.id) {
+      setCars((currentCars) =>
+        currentCars.map((car) => (car.id === id ? updatedVehicle : car)),
+      );
+    } else {
+      await fetchCars();
+    }
+
+    return updatedVehicle;
+  }
+
+  async function handleDeleteVehicle(id) {
+    await deleteVehicle(id);
+    setCars((currentCars) => currentCars.filter((car) => car.id !== id));
+  }
+
+  return {
+    cars,
+    loading,
+    error,
+    refetch: fetchCars,
+    handleAddVehicle,
+    handleUpdateVehicle,
+    handleDeleteVehicle,
+  };
 }
