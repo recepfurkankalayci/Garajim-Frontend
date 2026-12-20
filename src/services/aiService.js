@@ -3,9 +3,9 @@ import api from '../api/axios';
 
 export async function sendChatMessage(message, history = []) {
     const response = await api.post(
-        'ai/chat',
+        '/ai/chat',
         {message,history},
-        {timeout: 3000}
+        {timeout: 30000}
     );
     
     return {

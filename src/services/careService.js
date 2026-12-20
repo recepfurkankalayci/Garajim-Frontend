@@ -11,12 +11,12 @@ export async function addMaintance(maintanceData){
 }
 
 export async function updateMaintance(id,maintanceData) {
-    const response = await api.put(`bakimlar/${id}`,maintanceData);
+    const response = await api.put(`/bakimlar/${id}`,maintanceData);
     return response.data?.guncellenenBakim ?? response.data;
 }
 
 export async function deleteMaitance(id) {
-    const response = await api.delete(`bakimlar/${id}`);
+    const response = await api.delete(`/bakimlar/${id}`);
     return response.data?.silinenBakim ?? response.data;    
 }
 
