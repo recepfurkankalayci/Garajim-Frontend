@@ -5,22 +5,22 @@ export async function getMaintenance(){
     return Array.isArray(response.data?.bakimlar) ? response.data.bakimlar : [];
 }
 
-export async function addMaintance(maintanceData){
-    const response = await api.post('/bakimlar/olustur',maintanceData);
+export async function addMaintenance(maintenanceData){
+    const response = await api.post('/bakimlar/olustur',maintenanceData);
     return response.data?.yeniBakim ?? response.data;
 }
 
-export async function updateMaintance(id,maintanceData) {
-    const response = await api.put(`/bakimlar/${id}`,maintanceData);
+export async function updateMaintenance(id,maintenanceData) {
+    const response = await api.put(`/bakimlar/${id}`,maintenanceData);
     return response.data?.guncellenenBakim ?? response.data;
 }
 
-export async function deleteMaitance(id) {
+export async function deleteMaintenance(id) {
     const response = await api.delete(`/bakimlar/${id}`);
     return response.data?.silinenBakim ?? response.data;    
 }
 
-export async function filterMaintance(filters) {
+export async function filterMaintenance(filters) {
     const response = await api.get('/bakimlar/filtrele',{ params: filters });
     return Array.isArray(response.data?.filtrelenmisListe) ? response.data.filtrelenmisListe: [];
 }

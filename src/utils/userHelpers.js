@@ -1,7 +1,5 @@
-import { getStoredUser } from '../services/authService';
-
-export function buildUserProfile() {
-  const storedUser = getStoredUser() || {};
+export function buildUserProfile(rawUser) {
+  const storedUser = rawUser || getStoredUser() || {};
   const name =
     typeof storedUser.name === 'string' && storedUser.name.trim()
       ? storedUser.name.trim()

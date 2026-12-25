@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation,Outlet, useNavigate } from 'react-router-dom';
-import { getStoredUser, logout } from '../services/authService';
 import { buildUserProfile } from '../utils/userHelpers';
 import { useCars } from '../hooks/useCars';
+import { useMaintenance } from '../hooks/useMaintenance';
+import { useAuth } from '../context/AuthContext';
 import { DASHBOARD_ROUTES } from '../constants/routes';
 import ChatbotWidget from '../components/features/ChatbotWidget';
 import Sidebar from '../components/layout/Sidebar';
@@ -22,14 +23,27 @@ function Home() {
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState('dark');
-  const [user, setUser] = useState(buildUserProfile);
-  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
+  const { user: authUser, logout, updateUser } = useAuth();
+  const user = buildUserProfile(authUser);
   const {
     cars: vehicles,
     loading: loadingVehicles,
     error: vehiclesError,
-    handleaddVehicle: handleAddVehicle,
+    refetch: refetchVehicles,
+    handleAddVehicle,
+    handleUpdateVehicle,
+    handleDeleteVehicle,
   } = useCars();
+  const {
+    maintenances: maintenanceRecords,
+    loading: loadingMaintenances,
+    error: maintenancesError,
+    refetch: refetchMaintenances,
+    handleFilterMaintenance,
+    handleAddMaintenance,
+    handleUpdateMaintenance,
+    handleDeleteMaintenance,
+  } = useMaintenance();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -48,9 +62,7 @@ function Home() {
   }
 
   function handleProfileSave(profile) {
-    const existing = getStoredUser() || {};
-    localStorage.setItem('user', JSON.stringify({
-      ...existing,
+    updateUser({
       name: profile.name.trim(),
       telephone: profile.phoneNumber.trim(),
       phoneNumber: profile.phoneNumber.trim(),
@@ -59,28 +71,33 @@ function Home() {
       preferredContact: profile.preferredContact,
       maintenanceReminders: profile.maintenanceReminders,
       avatarUrl: user.avatarUrl,
-    }));
-    setUser(buildUserProfile());
+    });
   }
 
   function handleLogout() {
     logout();
-    localStorage.removeItem('demoUser');
   }
 
   const outletContext = {
-  user,
-  vehicles,
-  loadingVehicles,
-  vehiclesError,
-  maintenanceRecords,
-  onNavigate: navigateToSection,
-  onProfileSave: handleProfileSave,
-  onAddVehicle: handleAddVehicle,
-  onAddMaintenance: (record) => {
-    setMaintenanceRecords((currentRecords) => [record, ...currentRecords]);
-  },
-};
+    user,
+    onNavigate: navigateToSection,
+    onProfileSave: handleProfileSave,
+    vehicles,
+    loadingVehicles,
+    vehiclesError,
+    refetchVehicles,
+    onAddVehicle: handleAddVehicle,
+    onUpdateVehicle: handleUpdateVehicle,
+    onDeleteVehicle: handleDeleteVehicle,
+    maintenanceRecords,
+    loadingMaintenances,
+    maintenancesError,
+    refetchMaintenances,
+    onFilterMaintenance: handleFilterMaintenance,
+    onAddMaintenance: handleAddMaintenance,
+    onUpdateMaintenance: handleUpdateMaintenance,
+    onDeleteMaintenance: handleDeleteMaintenance,
+  };
 
   return (
     <div className="dashboard-shell flex min-h-screen" data-theme={theme}>

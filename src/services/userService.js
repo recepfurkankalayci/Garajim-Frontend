@@ -13,12 +13,12 @@ export async function createUser(userData) {
 }
 
 export async function updateUser(id,userData) {
-    const response = await api.post(`/kullsnicilar/${id}`);
+    const response = await api.put(`/kullanicilar/${id}`, userData);
     return response.data?.guncellenenKullanici ?? response.data;
 }
 
 export async function deleteUser(id) {
-    const response = await api.delete(`/kullsnicilar/${id}`);
+    const response = await api.delete(`/kullanicilar/${id}`);
     return response.data?.silinenKullanici ?? response.data;
 }
 
