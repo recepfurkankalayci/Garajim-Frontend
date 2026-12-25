@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   CalendarDays,
@@ -15,14 +16,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { FUEL_LABELS } from '@/constants/carLabels';
 import { DASHBOARD_ROUTES } from '@/constants/routes';
 import MaintenanceCalendar from '@/components/features/MaintenanceCalendar';
+import { getMaintenanceStatus } from '@/services/careService';
 import { Link, useOutletContext } from 'react-router-dom';
 
 const quickActions = [
   { id: 'vehicles', label: 'Araçlarımı Görüntüle', icon: CarFront },
   { id: 'maintenance', label: 'Bakım Kaydı Ekle', icon: ClipboardList },
-  { id: 'maintenance', label: 'Randevu Oluştur', icon: Plus },
   { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound },
 ];
+
+function getNextMaintenance(status) {
+  if (!Array.isArray(status?.bakimlar)) return null;
+
+  return status.bakimlar.find((maintenance) => maintenance.durum !== 'KAYIT_YOK') ?? null;
+}
+
+function formatMaintenanceTiming(maintenance) {
+  if (maintenance.durum === 'GECIKTI') return 'Bakım zamanı geçti';
+
+  const remaining = [];
+  if (maintenance.kalanKm != null) {
+    remaining.push(`${Number(maintenance.kalanKm).toLocaleString('tr-TR')} km`);
+  }
+  if (maintenance.kalanGun != null) {
+    remaining.push(`${Number(maintenance.kalanGun).toLocaleString('tr-TR')} gün`);
+  }
+
+  if (remaining.length > 0) return `${remaining.join(' / ')} sonra`;
+  return maintenance.durum === 'YAKLASTI' ? 'Bakım yaklaşıyor' : 'Güncel';
+}
+
+function getErrorMessage(error) {
+  return error.response?.data?.mesaj ||
+    error.response?.data?.message ||
+    'Bakım durumu alınırken bir hata oluştu.';
+}
 
 function OverviewPage() {
   const {
@@ -31,10 +59,85 @@ function OverviewPage() {
     loadingVehicles,
     vehiclesError,
     maintenanceRecords,
+    loadingMaintenances,
+    maintenancesError,
     onNavigate,
-  } = useOutletContext(); 
+  } = useOutletContext();
   const activeVehicle = vehicles[0] || null;
-  
+  const activeVehicleId = activeVehicle?.id;
+  const [maintenanceStatusResult, setMaintenanceStatusResult] = useState({
+    vehicleId: null,
+    records: null,
+    data: null,
+    error: '',
+  });
+
+  useEffect(() => {
+    if (activeVehicleId == null) return undefined;
+
+    let cancelled = false;
+    const vehicleId = activeVehicleId;
+
+    getMaintenanceStatus(vehicleId)
+      .then((data) => {
+        if (!cancelled) {
+          setMaintenanceStatusResult({
+            vehicleId,
+            records: maintenanceRecords,
+            data,
+            error: '',
+          });
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setMaintenanceStatusResult({
+            vehicleId,
+            records: maintenanceRecords,
+            data: null,
+            error: getErrorMessage(error),
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVehicleId, maintenanceRecords]);
+
+  const maintenanceStatusIsCurrent =
+    Boolean(activeVehicle) &&
+    maintenanceStatusResult.vehicleId === activeVehicle.id &&
+    maintenanceStatusResult.records === maintenanceRecords;
+  const maintenanceStatusLoading = Boolean(activeVehicle) && !maintenanceStatusIsCurrent;
+  const maintenanceStatus = maintenanceStatusIsCurrent ? maintenanceStatusResult.data : null;
+  const maintenanceStatusError = maintenanceStatusIsCurrent
+    ? maintenanceStatusResult.error
+    : '';
+  const nextMaintenance = getNextMaintenance(maintenanceStatus);
+  const maintenanceInfoLoading =
+    loadingVehicles || loadingMaintenances || maintenanceStatusLoading;
+  const maintenanceInfoError =
+    vehiclesError || maintenancesError || maintenanceStatusError;
+  const nextMaintenanceText = maintenanceInfoLoading
+    ? 'Yükleniyor...'
+    : maintenanceInfoError
+      ? 'Bilgi alınamadı'
+      : nextMaintenance
+        ? formatMaintenanceTiming(nextMaintenance)
+        : 'Planlanmadı';
+  const reminderText = maintenanceInfoLoading
+    ? 'Bakım bilgileri yükleniyor...'
+    : vehiclesError
+      ? 'Araç bilgisi alınamadığı için bakım hatırlatması gösterilemiyor.'
+      : maintenancesError || maintenanceStatusError
+        ? 'Bakım bilgisi şu anda görüntülenemiyor.'
+        : nextMaintenance
+          ? nextMaintenance.durum === 'GECIKTI'
+            ? `${nextMaintenance.ad}: bakım zamanı geçti.`
+            : `${nextMaintenance.ad} için ${formatMaintenanceTiming(nextMaintenance)}.`
+          : 'Planlanmadı. Bakım kayıtlarını Bakımlar sekmesinden yönetebilirsin.';
+
   return (
     <>
       <div className="dashboard-welcome">
@@ -63,7 +166,11 @@ function OverviewPage() {
               </div>
               <p className="text-sm text-[var(--home-muted)]">Garajımdaki araç</p>
               <p className="mt-1 text-lg font-semibold">
-                {loadingVehicles ? '...' : `${vehicles.length} araç`}
+                {loadingVehicles
+                  ? '...'
+                  : vehiclesError
+                    ? 'Bilgi alınamadı'
+                    : `${vehicles.length} araç`}
               </p>
             </div>
             <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
@@ -72,9 +179,7 @@ function OverviewPage() {
               </div>
               <p className="text-sm text-[var(--home-muted)]">Sonraki bakım</p>
               <p className="mt-1 text-lg font-semibold">
-                {activeVehicle?.nextMaintenanceKm != null
-                  ? `${activeVehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km sonra`
-                  : 'Planlanmadı'}
+                {nextMaintenanceText}
               </p>
             </div>
             <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
@@ -88,14 +193,36 @@ function OverviewPage() {
             </div>
           </div>
 
-          {vehiclesError ? (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
+          {(loadingVehicles || loadingMaintenances || maintenanceStatusLoading) && (
+            <div
+              role="status"
+              className="rounded-xl border border-[var(--home-border)] p-5 text-sm text-[var(--home-muted)]"
+            >
+              {loadingVehicles && <p>Araçlar yükleniyor...</p>}
+              {loadingMaintenances && <p>Bakım kayıtları yükleniyor...</p>}
+              {maintenanceStatusLoading && <p>Sonraki bakım bilgisi yükleniyor...</p>}
+            </div>
+          )}
+          {vehiclesError && (
+            <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
               {vehiclesError}
             </div>
-          ) : loadingVehicles ? (
-            <div className="rounded-xl border border-[var(--home-border)] p-5 text-sm text-[var(--home-muted)]">
-              Araçlar yükleniyor...
+          )}
+          {maintenancesError && (
+            <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
+              {maintenancesError}
             </div>
+          )}
+          {maintenanceStatusError && (
+            <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
+              {maintenanceStatusError}
+            </div>
+          )}
+
+          {vehiclesError ? (
+            null
+          ) : loadingVehicles ? (
+            null
           ) : activeVehicle ? (
             <div
               id="vehicles"
@@ -152,9 +279,7 @@ function OverviewPage() {
               <div className="dashboard-maintenance-copy">
                 <p className="text-sm font-medium">Periyodik bakımını planlamayı unutma</p>
                 <p className="mt-1 text-sm text-[var(--home-muted)]">
-                  {activeVehicle?.nextMaintenanceKm != null
-                    ? `Bakımına ${activeVehicle.nextMaintenanceKm.toLocaleString('tr-TR')} km kaldı.`
-                    : 'Bakım kayıtlarını ve hatırlatmalarını Bakımlar sekmesinden yönetebilirsin.'}
+                  {reminderText}
                 </p>
               </div>
             </div>

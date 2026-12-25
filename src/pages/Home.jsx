@@ -8,6 +8,7 @@ import { DASHBOARD_ROUTES } from '../constants/routes';
 import ChatbotWidget from '../components/features/ChatbotWidget';
 import Sidebar from '../components/layout/Sidebar';
 import Topbar from '../components/layout/Topbar';
+import { updateUser as updateUserRequest } from '../services/userService';
 import './Dashboard.css';
 
 const PAGE_LABELS = {
@@ -61,17 +62,27 @@ function Home() {
     navigate(DASHBOARD_ROUTES[section]);
   }
 
-  function handleProfileSave(profile) {
+  async function handleProfileSave(profile) {
+    if (authUser?.id == null) {
+      throw new Error('Kullanıcı hesabı bilgisi bulunamadı.');
+    }
+
+    const payload = { name: profile.name.trim() };
+    if (profile.email.trim()) payload.email = profile.email.trim();
+    if (profile.phoneNumber.trim()) payload.telephone = profile.phoneNumber.trim();
+
+    const updatedProfile = await updateUserRequest(authUser.id, payload);
     updateUser({
-      name: profile.name.trim(),
-      telephone: profile.phoneNumber.trim(),
-      phoneNumber: profile.phoneNumber.trim(),
-      email: profile.email.trim(),
+      name: updatedProfile?.name ?? payload.name,
+      telephone: updatedProfile?.telephone ?? authUser.telephone ?? authUser.phoneNumber ?? '',
+      phoneNumber: updatedProfile?.telephone ?? authUser.telephone ?? authUser.phoneNumber ?? '',
+      email: updatedProfile?.email ?? authUser.email ?? '',
       city: profile.city.trim(),
       preferredContact: profile.preferredContact,
       maintenanceReminders: profile.maintenanceReminders,
       avatarUrl: user.avatarUrl,
     });
+    return updatedProfile;
   }
 
   function handleLogout() {

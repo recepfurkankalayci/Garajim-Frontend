@@ -27,6 +27,9 @@ function ProfilePage() {
     preferredContact: user.preferredContact,
     maintenanceReminders: user.maintenanceReminders,
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [message, setMessage] = useState('');
 
   const profileItems = [
     { label: 'Ad Soyad', value: user.name, icon: UserRound },
@@ -51,6 +54,8 @@ function ProfilePage() {
       preferredContact: user.preferredContact,
       maintenanceReminders: user.maintenanceReminders,
     });
+    setFormError('');
+    setMessage('');
     setIsEditing(true);
   }
 
@@ -60,12 +65,36 @@ function ProfilePage() {
       ...currentForm,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    setFormError('');
+    setMessage('');
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    onSave(form);
+    setFormError('');
+    setMessage('');
+    setIsSubmitting(true);
+
+    try {
+      await onSave(form);
+      setIsEditing(false);
+      setMessage('Profil bilgileri başarıyla güncellendi.');
+    } catch (error) {
+      setFormError(
+        error.response?.data?.mesaj ||
+          error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          'Profil bilgileri güncellenirken bir hata oluştu.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function cancelEditing() {
     setIsEditing(false);
+    setFormError('');
   }
 
   return (
@@ -172,13 +201,26 @@ function ProfilePage() {
                   <small>Aracının yaklaşan bakımlarını hatırlat.</small>
                 </span>
               </label>
+              {formError && (
+                <p
+                  role="alert"
+                  className="col-span-full rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400"
+                >
+                  {formError}
+                </p>
+              )}
               <div className="profile-form-actions">
-                <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={cancelEditing}
+                  disabled={isSubmitting}
+                >
                   Vazgeç
                 </Button>
-                <Button type="submit" className="profile-edit-button">
+                <Button type="submit" className="profile-edit-button" disabled={isSubmitting}>
                   <Save aria-hidden="true" />
-                  Değişiklikleri kaydet
+                  {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri kaydet'}
                 </Button>
               </div>
             </form>
@@ -196,6 +238,14 @@ function ProfilePage() {
                 </div>
               ))}
             </div>
+          )}
+          {message && !isEditing && (
+            <p
+              role="status"
+              className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-400"
+            >
+              {message}
+            </p>
           )}
         </CardContent>
       </Card>

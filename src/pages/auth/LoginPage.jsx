@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { login, register } from '@/services/authService';
+import { Navigate, useNavigate } from 'react-router-dom'; 
+import { useAuth } from '@/context/AuthContext';
 import { DASHBOARD_ROUTES } from '@/constants/routes';
 import './Login.css';
 
 function Login() {
   const navigate = useNavigate();
+  const { login, register, isAuthenticated } = useAuth()
   const [isRegistering, setIsRegistering] = useState(false);
   const [name, setName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -14,6 +15,10 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  if (isAuthenticated) {
+    return <Navigate to={DASHBOARD_ROUTES.overview} replace />;
+  }
 
   const handleModeToggle = () => {
     setIsRegistering((prev) => !prev);
@@ -45,7 +50,7 @@ function Login() {
       }
 
       await login({ email, password });
-      navigate(DASHBOARD_ROUTES.overview);
+      navigate(DASHBOARD_ROUTES.overview, { replace: true }); 
     } catch (err) {
       if (!err.response) {
         setError('Sunucuya ulaşılamıyor. Backend çalışıyor mu kontrol edin.');

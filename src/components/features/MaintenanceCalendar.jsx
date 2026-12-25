@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CARE_TYPE_LABELS } from '@/constants/careLabels';
 
 const weekdays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
@@ -12,6 +13,12 @@ function getDateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
+function getMaintenanceDateKey(transactionDate) {
+  return typeof transactionDate === 'string'
+    ? transactionDate.slice(0, 10)
+    : getDateKey(new Date(transactionDate));
+}
+
 function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
@@ -20,11 +27,14 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const todayKey = getDateKey(new Date());
-  const upcomingRecords = maintenanceRecords.filter((record) => record.date >= todayKey);
+  const upcomingRecords = maintenanceRecords.filter(
+    (record) => getMaintenanceDateKey(record.transaction_date) >= todayKey,
+  );
   const eventsByDate = new Map();
   upcomingRecords.forEach((record) => {
-    const recordsForDate = eventsByDate.get(record.date) ?? [];
-    eventsByDate.set(record.date, [...recordsForDate, record]);
+    const dateKey = getMaintenanceDateKey(record.transaction_date);
+    const recordsForDate = eventsByDate.get(dateKey) ?? [];
+    eventsByDate.set(dateKey, [...recordsForDate, record]);
   });
 
   const year = visibleMonth.getFullYear();
@@ -101,12 +111,12 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
               month: 'long',
             }).format(date);
             const vehicleNames = dayRecords.map((record) => {
-              const vehicle = vehicles.find((item) => item.id === record.vehicleId);
+              const vehicle = vehicles.find((item) => item.id === record.carID);
               return vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Araç';
             });
             const accessibleLabel = dayRecords.length > 0
               ? `${dayLabel}: ${dayRecords.map((record, index) => (
-                `${record.maintenanceType}, ${vehicleNames[index]}`
+                `${CARE_TYPE_LABELS[record.bakimTuru] || record.bakimTuru}, ${vehicleNames[index]}`
               )).join('; ')}`
               : dayLabel;
 
@@ -122,14 +132,16 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
                 <span className="calendar-day-number">{date.getDate()}</span>
                 <div className="calendar-day-events">
                   {dayRecords.slice(0, 2).map((record) => {
-                    const vehicle = vehicles.find((item) => item.id === record.vehicleId);
+                    const vehicle = vehicles.find((item) => item.id === record.carID);
+                    const maintenanceType =
+                      CARE_TYPE_LABELS[record.bakimTuru] || record.bakimTuru;
                     return (
                       <span
                         className="calendar-event"
                         key={record.id}
-                        title={`${record.maintenanceType} · ${vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Araç'}`}
+                        title={`${maintenanceType} · ${vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Araç'}`}
                       >
-                        {record.maintenanceType}
+                        {maintenanceType}
                       </span>
                     );
                   })}

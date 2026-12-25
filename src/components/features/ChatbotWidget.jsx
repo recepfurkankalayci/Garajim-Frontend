@@ -1,61 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Send, X } from 'lucide-react';
+import { Bot, MessageCircle, RotateCcw, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useChat } from '@/hooks/useChat';
 
-const initialMessages = [
-  {
-    id: 'welcome',
-    sender: 'assistant',
-    text: 'Merhaba! Garajım hakkında nasıl yardımcı olabilirim?',
-  },
-];
-
-function getDemoReply(message) {
-  const normalizedMessage = message.toLocaleLowerCase('tr-TR');
-
-  if (normalizedMessage.includes('araç') || normalizedMessage.includes('arac')) {
-    return 'Araçlarını sol menüdeki Araçlar sayfasından görüntüleyebilir ve yönetebilirsin.';
-  }
-  if (normalizedMessage.includes('bakım') || normalizedMessage.includes('bakim')) {
-    return 'Bakım kayıtlarını Bakımlar sayfasında görebilir, Bakım Ekle düğmesiyle yeni kayıt oluşturabilirsin.';
-  }
-  if (normalizedMessage.includes('profil')) {
-    return 'Profil sayfasından kişisel bilgilerini ve Garajım tercihlerini düzenleyebilirsin.';
-  }
-  if (normalizedMessage.includes('şifre') || normalizedMessage.includes('sifre')) {
-    return 'Ayarlar sayfasındaki Şifreyi değiştir akışını kullanabilirsin. Bu demo uygulamada gerçek şifre güncellemesi yapılmaz.';
-  }
-
-  return 'Bu demo asistan şu anda araç, bakım, profil ve ayarlar konularında yardımcı olabilir.';
-}
+const welcomeMessage = {
+  id: 'welcome',
+  role: 'model',
+  content: 'Merhaba! Garajım hakkında nasıl yardımcı olabilirim?',
+};
 
 function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
+  const { messages, loading, error, sendMessage, clearChat } = useChat();
   const bottomRef = useRef(null);
+  const visibleMessages = messages.length > 0 ? messages : [welcomeMessage];
 
   useEffect(() => {
     if (isOpen) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [isOpen, messages]);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text) {
-      setError('Göndermek için bir mesaj yaz.');
-      return;
-    }
+    if (!text || loading) return;
 
-    const messageId = Date.now();
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      { id: `${messageId}-user`, sender: 'user', text },
-      { id: `${messageId}-assistant`, sender: 'assistant', text: getDemoReply(text) },
-    ]);
-    setDraft('');
-    setError('');
+    const response = await sendMessage(text);
+    if (response) setDraft('');
   }
 
   return (
@@ -74,8 +45,23 @@ function ChatbotWidget() {
             </span>
             <div className="chatbot-header-copy">
               <h2>Garajım Asistanı</h2>
-              <p>Demo asistan</p>
+              <p>Garajım asistanı</p>
             </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Sohbeti temizle"
+              title="Sohbeti temizle"
+              onClick={() => {
+                clearChat();
+                setDraft('');
+              }}
+              disabled={loading}
+              className="text-[var(--home-muted)] hover:bg-[var(--home-soft)] hover:text-[var(--home-foreground)]"
+            >
+              <RotateCcw aria-hidden="true" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -89,19 +75,29 @@ function ChatbotWidget() {
           </header>
 
           <div className="chatbot-messages" aria-live="polite">
-            {messages.map((message) => (
+            {visibleMessages.map((message) => (
               <div
-                className={`chatbot-message chatbot-message-${message.sender}`}
+                className={`chatbot-message chatbot-message-${
+                  message.role === 'model' ? 'assistant' : 'user'
+                }`}
                 key={message.id}
               >
-                {message.sender === 'assistant' && (
+                {message.role === 'model' && (
                   <span className="chatbot-message-icon">
                     <Bot aria-hidden="true" />
                   </span>
                 )}
-                <p>{message.text}</p>
+                <p>{message.content}</p>
               </div>
             ))}
+            {loading && (
+              <div className="chatbot-message chatbot-message-assistant" role="status">
+                <span className="chatbot-message-icon">
+                  <Bot aria-hidden="true" />
+                </span>
+                <p>Yazıyor...</p>
+              </div>
+            )}
             <div ref={bottomRef} />
           </div>
 
@@ -110,17 +106,15 @@ function ChatbotWidget() {
             <input
               id="chatbot-message-input"
               value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError('');
-              }}
+              onChange={(event) => setDraft(event.target.value)}
               placeholder="Mesajını yaz..."
               autoComplete="off"
+              disabled={loading}
             />
             <Button
               type="submit"
               size="icon"
-              disabled={!draft.trim()}
+              disabled={loading || !draft.trim()}
               aria-label="Mesajı gönder"
               className="chatbot-send-button"
             >
