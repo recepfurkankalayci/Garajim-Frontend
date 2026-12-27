@@ -7,7 +7,6 @@ import {
   Fuel,
   Gauge,
   Plus,
-  ShieldCheck,
   UserRound,
   Wrench,
 } from 'lucide-react';
@@ -15,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FUEL_LABELS } from '@/constants/carLabels';
 import { DASHBOARD_ROUTES } from '@/constants/routes';
+import { formatMaintenanceTiming, getNextMaintenance } from '@/utils/maintenanceHelpers';
 import MaintenanceCalendar from '@/components/features/MaintenanceCalendar';
 import { getMaintenanceStatus } from '@/services/careService';
 import { Link, useOutletContext } from 'react-router-dom';
@@ -24,27 +24,6 @@ const quickActions = [
   { id: 'maintenance', label: 'Bakım Kaydı Ekle', icon: ClipboardList },
   { id: 'profile', label: 'Profilimi Düzenle', icon: UserRound },
 ];
-
-function getNextMaintenance(status) {
-  if (!Array.isArray(status?.bakimlar)) return null;
-
-  return status.bakimlar.find((maintenance) => maintenance.durum !== 'KAYIT_YOK') ?? null;
-}
-
-function formatMaintenanceTiming(maintenance) {
-  if (maintenance.durum === 'GECIKTI') return 'Bakım zamanı geçti';
-
-  const remaining = [];
-  if (maintenance.kalanKm != null) {
-    remaining.push(`${Number(maintenance.kalanKm).toLocaleString('tr-TR')} km`);
-  }
-  if (maintenance.kalanGun != null) {
-    remaining.push(`${Number(maintenance.kalanGun).toLocaleString('tr-TR')} gün`);
-  }
-
-  if (remaining.length > 0) return `${remaining.join(' / ')} sonra`;
-  return maintenance.durum === 'YAKLASTI' ? 'Bakım yaklaşıyor' : 'Güncel';
-}
 
 function getErrorMessage(error) {
   return error.response?.data?.mesaj ||
@@ -63,7 +42,18 @@ function OverviewPage() {
     maintenancesError,
     onNavigate,
   } = useOutletContext();
-  const activeVehicle = vehicles[0] || null;
+  const maintenanceCountsByVehicle = maintenanceRecords.reduce((counts, record) => {
+    const vehicleId = String(record.carID);
+    counts.set(vehicleId, (counts.get(vehicleId) ?? 0) + 1);
+    return counts;
+  }, new Map());
+  const activeVehicle = vehicles.reduce((featured, vehicle) => {
+    if (!featured) return vehicle;
+
+    const vehicleCount = maintenanceCountsByVehicle.get(String(vehicle.id)) ?? 0;
+    const featuredCount = maintenanceCountsByVehicle.get(String(featured.id)) ?? 0;
+    return vehicleCount > featuredCount ? vehicle : featured;
+  }, null);
   const activeVehicleId = activeVehicle?.id;
   const [maintenanceStatusResult, setMaintenanceStatusResult] = useState({
     vehicleId: null,
@@ -117,15 +107,6 @@ function OverviewPage() {
   const nextMaintenance = getNextMaintenance(maintenanceStatus);
   const maintenanceInfoLoading =
     loadingVehicles || loadingMaintenances || maintenanceStatusLoading;
-  const maintenanceInfoError =
-    vehiclesError || maintenancesError || maintenanceStatusError;
-  const nextMaintenanceText = maintenanceInfoLoading
-    ? 'Yükleniyor...'
-    : maintenanceInfoError
-      ? 'Bilgi alınamadı'
-      : nextMaintenance
-        ? formatMaintenanceTiming(nextMaintenance)
-        : 'Planlanmadı';
   const reminderText = maintenanceInfoLoading
     ? 'Bakım bilgileri yükleniyor...'
     : vehiclesError
@@ -155,11 +136,11 @@ function OverviewPage() {
         <CardHeader className="dashboard-summary-header gap-2 border-b border-[var(--home-border)] px-6 py-6 md:px-8">
           <CardTitle className="text-xl font-semibold">Özet</CardTitle>
           <CardDescription className="text-[var(--home-muted)]">
-            Araçların ve yaklaşan bakımın tek bakışta.
+            Araç ve bakım kayıtlarını tek bakışta gör.
           </CardDescription>
         </CardHeader>
         <CardContent className="dashboard-summary-content grid gap-6 px-6 py-6 md:px-8 md:py-8">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
               <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-[var(--home-accent-soft)] text-[var(--home-accent)]">
                 <CarFront className="size-5" aria-hidden="true" />
@@ -177,18 +158,9 @@ function OverviewPage() {
               <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-[var(--home-warning)]">
                 <Wrench className="size-5" aria-hidden="true" />
               </div>
-              <p className="text-sm text-[var(--home-muted)]">Sonraki bakım</p>
+              <p className="text-sm text-[var(--home-muted)]">Aktif bakım</p>
               <p className="mt-1 text-lg font-semibold">
-                {nextMaintenanceText}
-              </p>
-            </div>
-            <div className="dashboard-summary-stat rounded-xl border border-[var(--home-border)] bg-[var(--home-soft)] p-4">
-              <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-[var(--home-success)]">
-                <ShieldCheck className="size-5" aria-hidden="true" />
-              </div>
-              <p className="text-sm text-[var(--home-muted)]">Araç durumu</p>
-              <p className="mt-1 text-lg font-semibold">
-                {activeVehicle ? activeVehicle.condition || 'Aktif' : '—'}
+                {loadingMaintenances ? '...' : `${maintenanceRecords.length} bakım`}
               </p>
             </div>
           </div>

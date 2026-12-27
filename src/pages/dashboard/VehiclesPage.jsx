@@ -102,7 +102,7 @@ function VehiclesPage() {
       const payload = {
         brand: form.brand.trim(),
         model: form.model.trim(),
-        year: Number(form.year),
+        year: form.year ? Number(form.year) : undefined,
         license_plate: form.license_plate.replace(/\s+/g, '').toUpperCase(),
         gkm: Number(form.gkm),
         fuelType: form.fuelType,
@@ -250,10 +250,7 @@ function VehiclesPage() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                      <span className="vehicle-condition">
-                        <span aria-hidden="true" />
-                        {vehicle.condition || 'Aktif'}
-                      </span>
+      
                       <Button
                         type="button"
                         variant="ghost"
@@ -362,12 +359,17 @@ function VehiclesPage() {
               Model yılı
               <input
                 name="year"
-                type="number"
-                min="1600"
-                max={new Date().getFullYear()}
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="Örn: 2018"
                 value={form.year}
-                onChange={handleFieldChange}
-                required
+                onChange={(e) =>
+                  setForm((currentForm) => ({
+                    ...currentForm,
+                    year: e.target.value.replace(/\D/g, ''),
+                  }))
+                }
               />
             </label>
             <label>

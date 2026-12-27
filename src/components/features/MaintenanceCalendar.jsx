@@ -27,11 +27,8 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const todayKey = getDateKey(new Date());
-  const upcomingRecords = maintenanceRecords.filter(
-    (record) => getMaintenanceDateKey(record.transaction_date) >= todayKey,
-  );
   const eventsByDate = new Map();
-  upcomingRecords.forEach((record) => {
+  maintenanceRecords.forEach((record) => {
     const dateKey = getMaintenanceDateKey(record.transaction_date);
     const recordsForDate = eventsByDate.get(dateKey) ?? [];
     eventsByDate.set(dateKey, [...recordsForDate, record]);
@@ -70,7 +67,7 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
           <CalendarDays aria-hidden="true" />
           Bakım takvimi
         </h2>
-        <p>Yaklaşan bakım günlerini ve kayıtlarını görüntüle.</p>
+        <p>Bakım kayıtlarını tarihine göre görüntüle.</p>
       </div>
 
       <Card className="dashboard-calendar-card">
@@ -170,8 +167,8 @@ function MaintenanceCalendar({ vehicles, maintenanceRecords }) {
           </Button>
         )}
 
-        {upcomingRecords.length === 0 && (
-          <p className="calendar-empty-message">Yaklaşan bakım kaydı bulunmuyor.</p>
+        {maintenanceRecords.length === 0 && (
+          <p className="calendar-empty-message">Bakım kaydı bulunmuyor.</p>
         )}
       </Card>
     </section>

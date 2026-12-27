@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowUpDown,
   Banknote,
@@ -17,6 +17,8 @@ import { AppModal } from '@/components/ui/app-modal';
 import { Card } from '@/components/ui/card';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { CARE_TYPES, CARE_TYPE_LABELS } from '@/constants/careLabels';
+import { formatMaintenanceTiming, getNextMaintenance } from '@/utils/maintenanceHelpers';
+import { getMaintenanceStatus } from '@/services/careService';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -136,6 +138,46 @@ function MaintenancePage() {
   const [formError, setFormError] = useState('');
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [maintenanceStatusResult, setMaintenanceStatusResult] = useState({
+    vehicles: null,
+    records: null,
+    statuses: {},
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all(
+      vehicles.map(async (vehicle) => {
+        try {
+          const status = await getMaintenanceStatus(vehicle.id);
+          return [String(vehicle.id), { status }];
+        } catch (error) {
+          return [
+            String(vehicle.id),
+            {
+              error: getApiErrorMessage(
+                error,
+                'Bakım durumu alınırken bir hata oluştu.',
+              ),
+            },
+          ];
+        }
+      }),
+    ).then((entries) => {
+      if (!cancelled) {
+        setMaintenanceStatusResult({
+          vehicles,
+          records: maintenanceRecords,
+          statuses: Object.fromEntries(entries),
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [vehicles, maintenanceRecords]);
 
   const selectedVehicle = vehicles.find(
     (vehicle) => String(vehicle.id) === selectedVehicleId,
@@ -166,6 +208,26 @@ function MaintenancePage() {
         ? firstDate.localeCompare(secondDate)
         : secondDate.localeCompare(firstDate);
     });
+
+  const maintenanceStatusIsCurrent =
+    maintenanceStatusResult.vehicles === vehicles &&
+    maintenanceStatusResult.records === maintenanceRecords;
+
+  function getVehicleNextMaintenanceText(vehicleId) {
+    if (!maintenanceStatusIsCurrent) return 'Bakım durumu yükleniyor...';
+
+    const result = maintenanceStatusResult.statuses[String(vehicleId)];
+    if (!result) return 'Bakım durumu alınamadı.';
+    if (result.error) return result.error;
+
+    const nextMaintenance = getNextMaintenance(result.status);
+    if (!nextMaintenance) return 'Planlanmış bakım bulunmuyor.';
+    if (nextMaintenance.durum === 'GECIKTI') {
+      return `${nextMaintenance.ad}: ${formatMaintenanceTiming(nextMaintenance)}`;
+    }
+
+    return `${nextMaintenance.ad} için ${formatMaintenanceTiming(nextMaintenance)}`;
+  }
 
   function handleFormChange(event) {
     const { name, value } = event.target;
@@ -382,6 +444,11 @@ function MaintenancePage() {
                       {vehicle.maintenanceRecords.length} kayıt
                     </span>
                   </div>
+
+                  <p className="maintenance-vehicle-next-service">
+                    <CalendarDays aria-hidden="true" />
+                    <span>{getVehicleNextMaintenanceText(vehicle.id)}</span>
+                  </p>
 
                   <Separator className="vehicle-card-separator" />
 

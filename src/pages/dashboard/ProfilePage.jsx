@@ -189,18 +189,7 @@ function ProfilePage() {
                   <option>Telefon</option>
                 </select>
               </label>
-              <label className="profile-reminder-option">
-                <input
-                  name="maintenanceReminders"
-                  type="checkbox"
-                  checked={form.maintenanceReminders}
-                  onChange={handleFieldChange}
-                />
-                <span>
-                  <strong>Bakım hatırlatmaları</strong>
-                  <small>Aracının yaklaşan bakımlarını hatırlat.</small>
-                </span>
-              </label>
+             
               {formError && (
                 <p
                   role="alert"
