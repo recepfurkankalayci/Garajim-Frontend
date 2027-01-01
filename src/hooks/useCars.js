@@ -30,8 +30,29 @@ export function useCars() {
   }, []);
 
   useEffect(() => {
-    fetchCars();
-  }, [fetchCars]);
+    let cancelled = false;
+
+    getVehicles()
+      .then((data) => {
+        if (!cancelled) setCars(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          const message =
+            err.response?.data?.mesaj ||
+            err.response?.data?.message ||
+            'Araçlar yüklenirken bir hata oluştu.';
+          setError(message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleAddVehicle(vehicleData) {
     const createdVehicle = await addVehicle(vehicleData);

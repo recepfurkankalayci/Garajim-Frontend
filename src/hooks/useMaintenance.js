@@ -31,8 +31,29 @@ export function useMaintenance() {
   }, []);
 
   useEffect(() => {
-    fetchMaintenances();
-  }, [fetchMaintenances]);
+    let cancelled = false;
+
+    getMaintenance()
+      .then((data) => {
+        if (!cancelled) setMaintenances(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          const message =
+            err.response?.data?.mesaj ||
+            err.response?.data?.message ||
+            'Bakım kayıtları yüklenirken bir hata oluştu.';
+          setError(message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleFilterMaintenance(filters) {
     setLoading(true);

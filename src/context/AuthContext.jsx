@@ -1,31 +1,32 @@
-import {createContext, useState, useContext} from 'react';
-import {login as loginService,
-    register as registerService,
-    logout as logoutService,
-    getStoredUser,
+import { createContext, useContext, useState } from 'react';
+import {
+  getStoredUser,
+  login as loginService,
+  logout as logoutService,
+  register as registerService,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 function loadInitialAuth() {
-    const token = localStorage.getItem('token');
-    if(!token){
-        return {token:null,user:null};
-    }
+  const token = localStorage.getItem('token');
+  if (!token) {
+    return { token: null, user: null };
+  }
 
-    try{
-        const user = getStoredUser();
-        return {token,user};
-    }catch{
-        logoutService();
-        return{token:null,user:null};
-    }
-};
+  try {
+    const user = getStoredUser();
+    return { token, user };
+  } catch {
+    logoutService();
+    return { token: null, user: null };
+  }
+}
 
-export function AuthProvider({children}){
-    const [auth, setAuth] = useState(loadInitialAuth);
+export function AuthProvider({ children }) {
+  const [auth, setAuth] = useState(loadInitialAuth);
 
-    async function login(credentials) {
+  async function login(credentials) {
     const data = await loginService(credentials);
     setAuth({
       token: data?.token ?? localStorage.getItem('token'),
@@ -38,17 +39,17 @@ export function AuthProvider({children}){
     return await registerService(userData);
   }
 
-  function logout(){
+  function logout() {
     logoutService();
-    setAuth({token:null, user:null})
+    setAuth({ token: null, user: null });
   }
 
   function updateUser(updatedFields) {
     setAuth((prev) => {
-        if(!prev.user) return prev;
-        const nextUser = {...prev.user, ...updatedFields};
-        localStorage.setItem('user',JSON.stringify(nextUser));
-        return {...prev,user:nextUser};
+      if (!prev.user) return prev;
+      const nextUser = { ...prev.user, ...updatedFields };
+      localStorage.setItem('user', JSON.stringify(nextUser));
+      return { ...prev, user: nextUser };
     });
   }
 
@@ -61,17 +62,16 @@ export function AuthProvider({children}){
     logout,
     updateUser,
   };
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(){
-    const context = useContext(AuthContext);
-    if(!context){
-        throw new Error('useAuth yalnızca AuthProvider içinde kullanılabilir.');
-    }
-    return context;
+/* eslint-disable react-refresh/only-export-components */
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth yalnızca AuthProvider içinde kullanılabilir.');
+  }
+  return context;
 }
-
-
-
 

@@ -1,3 +1,4 @@
+import { getStoredUser } from '../services/authService';
 export function buildUserProfile(rawUser) {
   const storedUser = rawUser || getStoredUser() || {};
   const name =
